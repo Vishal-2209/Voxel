@@ -64,6 +64,6 @@ kotlin {
 }
 
 android {
-    namespace = "com.music.bitchord.shared"
+    namespace = "me.va9.voxel.shared"
     compileSdk = 36
 }

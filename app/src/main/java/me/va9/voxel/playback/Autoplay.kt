@@ -1,0 +1,101 @@
+package me.va9.voxel.playback
+
+import me.va9.voxel.data.YtMusicRepository
+import me.va9.voxel.data.model.SearchFilter
+import me.va9.voxel.data.model.SearchResult
+import me.va9.voxel.data.model.QueueTier
+import me.va9.voxel.data.model.Song
+import me.va9.voxel.data.sources.SourceRegistry
+import me.va9.voxel.data.sources.TrackMatcher
+import me.va9.voxel.playback.QueueCoordinator.asQueueEntry
+import kotlinx.coroutines.CancellationException
+
+/** Most AutoPlay-suggested tracks kept queued ahead of the current one at once. */
+const val MAX_QUEUED_AUTOPLAY = 10
+
+/**
+ * Whether AutoPlay is on for the music this device is playing.
+ *
+ * Playback is always local in this build, so [localPreference] —
+ * `AppSettings.autoplay` — is the whole answer.
+ *
+ * Shared by the playback service and by every surface that draws the toggle,
+ * because they went their own ways once and the result was a button that lied:
+ * the player read the local preference while the service obeyed another, so
+ * a listener could sit under "AutoPlay on" getting no suggestions at all, press
+ * it, and watch the label stay exactly as it was.
+ */
+fun autoplayEnabledFor(localPreference: Boolean): Boolean = localPreference
+
+/**
+ * The one device that tops the queue up, or null if there is none.
+ *
+ * Only ever a party's host had this role, and parties are gone from this
+ * build: playback is local, every device tops up its own queue, and no
+ * stand-in is elected.
+ */
+fun autoplaySupplierId(): String? = null
+
+/**
+ * Whether AutoPlay should forget its last seed and try the current track again.
+ *
+ * A completed load normally leaves its seed behind to de-duplicate the several
+ * player callbacks caused by one queue edit. If that edit leaves the current
+ * track with nothing after it, however, the seed is no longer useful: keeping
+ * it would make an enabled AutoPlay queue stay empty forever.
+ */
+fun autoplayQueueNeedsRefresh(
+    enabled: Boolean,
+    repeatAll: Boolean,
+    currentIndex: Int,
+    itemCount: Int,
+    loadInProgress: Boolean,
+): Boolean = enabled &&
+    !repeatAll &&
+    !loadInProgress &&
+    currentIndex >= 0 &&
+    currentIndex == itemCount - 1
+
+/**
+ * Finds the YouTube id that should seed AutoPlay for a song. Module tracks do not
+ * carry YouTube ids, so they are matched on YouTube before the radio request.
+ */
+suspend fun youtubeSeedFor(song: Song): String? {
+    if (SourceRegistry.parseTrackKey(song.videoId) == null) return song.videoId
+    val target = TrackMatcher.targetOf(song)
+    val query = TrackMatcher.queries(target).firstOrNull() ?: return null
+    return YtMusicRepository.search(query, SearchFilter.SONGS)
+        .getOrNull()
+        ?.filterIsInstance<SearchResult.Track>()
+        ?.map { it.song }
+        ?.let { TrackMatcher.best(it, target) }
+        ?.videoId
+}
+
+/**
+ * Loads, de-duplicates and resolves one AutoPlay batch. The playback service is
+ * the only caller for the AutoPlay toggle; the player UI's explicit radio start
+ * uses this same helper for its initial station batch.
+ */
+suspend fun loadAutoplayTracks(
+    existing: List<Song>,
+    seedSong: Song,
+    limit: Int = MAX_QUEUED_AUTOPLAY,
+): Result<List<Song>> {
+    val seed = youtubeSeedFor(seedSong) ?: return Result.success(emptyList())
+    // A music video plays on with music videos, as YouTube Music does — unless
+    // they would only be converted again, when the station's songs are the answer.
+    val videos = seedSong.isVideo && seed == seedSong.videoId && !MusicOnlyPlayback.isActive()
+    val related = YtMusicRepository.radio(seed, preferVideo = videos).getOrElse { return Result.failure(it) }
+    val extra = QueueBuilder.extend(existing, related, limit, preferVideos = videos)
+    if (extra.isEmpty()) return Result.success(emptyList())
+
+    return Result.success(extra.map {
+        it.copy(
+            radioName = seedSong.radioName,
+            playbackSource = seedSong.playbackSource,
+            playbackSourceType = seedSong.playbackSourceType,
+            playbackSourceId = seedSong.playbackSourceId,
+        ).asQueueEntry(QueueTier.AUTOPLAY)
+    })
+}

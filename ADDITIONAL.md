@@ -1,6 +1,6 @@
 # Additional Documentation
 
-Additional BitChord project and development information will be maintained here.
+Additional Voxel project and development information will be maintained here.
 
 ## Project
 - [Lyrics Translation](docs/LYRICS_TRANSLATION.md): Pipeline documentation for on-demand lyrics translation, timing projection, and UI transitions.
