@@ -11,18 +11,12 @@
 
 <br/>
 
-[![Latest release](https://img.shields.io/github/v/release/Vishal-2209/Voxel?style=for-the-badge&labelColor=0d1117)](https://github.com/Vishal-2209/Voxel/releases)
-[![License](https://img.shields.io/github/license/Vishal-2209/Voxel?style=for-the-badge&labelColor=0d1117)](https://github.com/Vishal-2209/Voxel/blob/main/LICENSE)
-[![Downloads](https://img.shields.io/github/downloads/Vishal-2209/Voxel/total?style=for-the-badge&labelColor=0d1117)](https://github.com/Vishal-2209/Voxel/releases)
+[![Web app](https://img.shields.io/badge/web-voxel.va9.me-0d1117)](https://voxel.va9.me)
+[![License](https://img.shields.io/badge/license-GPL--3.0-0d1117)](LICENSE)
 
 <br/>
 
-[**Download**](#download) · [**Features**](#features) · [**Contributing**](#contributing) · [**Disclaimer**](#disclaimer)
-
-<br/>
-
-<a href="https://fmhy.net/mobile#youtube-music" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/available/fmhy/cozy.svg" alt="Featured on FMHY" height="55"/></a>
-<a href="https://trendshift.io/repositories/177639?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-177639" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/177639" alt="Vishal-2209%2FVoxel | Trendshift" width="250" height="55"/></a>
+[**Download**](#download) · [**Web**](#web) · [**Features**](#features) · [**Building**](#building) · [**Contributing**](#contributing) · [**Disclaimer**](#disclaimer)
 
 </div>
 
@@ -92,6 +86,34 @@
 
 Grab the latest signed APK from the [Releases](https://github.com/Vishal-2209/Voxel/releases) page. Sideloading requires enabling "Install unknown apps" for whichever app you download it with.
 
+Every release APK is built and signed by CI — the exact steps, and how to reproduce them, are in [docs/RELEASE.md](docs/RELEASE.md).
+
+</div>
+
+---
+
+<div align="center">
+
+<h1><a id="web"></a>Web</h1>
+
+Play in the browser at **[voxel.va9.me](https://voxel.va9.me)**. The site streams through a companion browser extension (Chromium and Firefox), which is downloadable from the site itself. Source lives in [`web/`](web/README.md).
+
+</div>
+
+---
+
+<div align="center">
+
+<h1><a id="building"></a>Building</h1>
+
+Clone and build with no extra configuration:
+
+```bash
+./gradlew assembleDevDebug      # Android app (JDK 17 + Android SDK/NDK)
+corepack pnpm --dir web dev     # Web player (Node 22+)
+```
+
+Release signing, the CI secrets contract, and troubleshooting (including the classic "package name appears to be invalid" unsigned-APK trap) are covered in [docs/BUILDING.md](docs/BUILDING.md).
 
 </div>
 
@@ -104,12 +126,6 @@ Grab the latest signed APK from the [Releases](https://github.com/Vishal-2209/Vo
 We welcome contributions to Voxel! Please review our [Contributing Guide](CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md) before submitting a Pull Request.
 
 [**Contributing Guide**](CONTRIBUTING.md) · [**Code of Conduct**](CODE_OF_CONDUCT.md) · [**Maintainers**](MAINTAINERS.md) · [**Additional Docs**](ADDITIONAL.md)
-
-### Thanks to all contributors ❤
-
-<a href="https://github.com/Vishal-2209/Voxel/graphs/contributors">
-  <img src="https://raw.githubusercontent.com/Vishal-2209/Voxel/contributors/contributors.svg" />
-</a>
 
 </div>
 

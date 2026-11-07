@@ -7,9 +7,7 @@ Thank you for contributing to Voxel. Follow these guidelines to ensure an effici
 - Straightforward bug fixes, documentation improvements, or minor corrections can be submitted directly as a Pull Request.
 
 ## Branch and Pull Request Workflow
-Always check the repository for the current active version or development branch before starting work.
-
-New work should normally be based on the latest active version or development branch rather than `main`, unless maintainers explicitly instruct otherwise. For example, during the `v1.6.x` release cycle, contributions branch from `v1.6.1`. As new release cycles begin, the target branch will advance accordingly.
+Base new work on `main`.
 
 When contributing:
 - Fork the repository and create a descriptive branch (e.g., `fix/streaming-buffer`, `docs/translation-guide`).
@@ -24,6 +22,8 @@ The project requires the following tools:
 - **JDK**: Java Development Kit 17 (Eclipse Temurin 17 recommended).
 - **Android SDK**: `compileSdk = 37`, `targetSdk = 36`, `minSdk = 26`.
 - **C/C++ NDK & CMake**: CMake 3.22.1+ and Android NDK (for native audio DSP components configured under `app/src/main/cpp`).
+
+A fresh clone builds with no extra configuration — no keystore, no `local.properties`, no secrets. Full toolchain, signing and CI details are in [docs/BUILDING.md](docs/BUILDING.md).
 
 ## Build and Test Commands
 Run Gradle commands from the repository root.
