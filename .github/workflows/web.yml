@@ -49,5 +49,7 @@ jobs:
         run: pnpm test
 
       # The app's build runs tsc then vite; the extension's builds Chrome and Firefox.
+      # build:site also runs `extension:package` which copies the extension zips
+      # to app/public/downloads/ so the deployed site can serve them.
       - name: Build
-        run: pnpm build
+        run: pnpm build:site
