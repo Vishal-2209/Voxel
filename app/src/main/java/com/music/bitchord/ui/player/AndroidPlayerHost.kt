@@ -1,6 +1,5 @@
 package com.music.bitchord.ui.player
 
-import com.music.bitchord.wear.WearBridge
 import android.content.Context
 import android.database.ContentObserver
 import android.media.AudioManager
@@ -17,7 +16,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.data.canvas.CanvasArtwork
 import com.music.bitchord.data.canvas.CanvasRepository
-import com.music.bitchord.data.listentogether.ListenTogether
 import com.music.bitchord.data.lyrics.LyricLine
 import com.music.bitchord.data.lyrics.LyricsTranslation
 import com.music.bitchord.data.model.Song
@@ -50,9 +48,9 @@ import kotlin.math.roundToInt
 
 /**
  * The phone's answers to [PlayerHost]: AppSettings, the Media3 Canvas decoder,
- * AudioRouting and the music stream's volume, the party, and the lyric
- * translation endpoint — each exactly what the player read directly before it
- * moved into the shared module.
+ * AudioRouting and the music stream's volume, and the lyric translation
+ * endpoint — each exactly what the player read directly before it moved into
+ * the shared module.
  */
 class AndroidPlayerHost(context: Context) : PlayerHost {
     private val app = context.applicationContext
@@ -82,7 +80,6 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val reduceDynamicBlur get() = AppSettings.reduceDynamicBlur
         override val disableBlendEffects get() = AppSettings.disableBlendEffects
         override val showNerdStats get() = AppSettings.showNerdStats
-        override val showListenTogetherButton get() = AppSettings.showListenTogetherButton
         override val smartAnalysis get() = AppSettings.smartAnalysis
         override val automixDetail get() = AppSettings.automixDetail
         override val smartFadeEnabled get() = AppSettings.smartFadeEnabled
@@ -137,10 +134,9 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
     override fun rememberAudioOutputs(): List<AudioOutputDevice> {
         val outputs = rememberAndroidAudioOutputs()
         val cast by CastController.state.collectAsStateWithLifecycle()
-        val watch by WearBridge.watchOutput.collectAsStateWithLifecycle()
         // While a receiver is the speaker no output of this phone is the one
-        // playing, so none of them is lit; the Cast or watch row is.
-        return if (cast.casting || watch.active) outputs.map { it.copy(isActive = false) } else outputs
+        // playing, so none of them is lit; the Cast row is.
+        return if (cast.casting) outputs.map { it.copy(isActive = false) } else outputs
     }
 
     @Composable
@@ -151,22 +147,6 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         // is let go of, and the music carries on here if it was playing.
         if (CastController.state.value.casting) CastController.disconnect(resumeHere = true)
         AudioRouting.select(id)
-        WearBridge.leaveWatchOutput()
-    }
-
-    override val watchOutput: StateFlow<WatchOutputUi> by lazy {
-        WearBridge.watchOutput
-            .map { WatchOutputUi(available = it.available, name = it.name, active = it.active) }
-            .stateIn(scope, SharingStarted.Eagerly, WatchOutputUi())
-    }
-
-    override fun refreshWatchOutput() = WearBridge.refreshWatchOutput(app)
-
-    override fun selectWatchOutput() {
-        // One speaker at a time: a receiver lets go first, quietly, and the
-        // watch picks the queue up from where the phone's player is.
-        if (CastController.state.value.casting) CastController.disconnect(resumeHere = false)
-        WearBridge.selectWatchOutput()
     }
 
     override val outputFormat: StateFlow<OutputFormatUi> by lazy {
@@ -177,12 +157,6 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
             SharingStarted.Eagerly,
             AudioOutputStatus.current.value.toOutputFormat(BitPerfectOutput.status.value),
         )
-    }
-
-    override val party: StateFlow<PartyUi> by lazy {
-        ListenTogether.state
-            .map { it.toPartyUi() }
-            .stateIn(scope, SharingStarted.Eagerly, ListenTogether.state.value.toPartyUi())
     }
 
     override suspend fun translateLyrics(
@@ -274,18 +248,11 @@ private fun AudioOutputStatus.Snapshot.toOutputFormat(bitPerfect: BitPerfectOutp
     )
 }
 
-private fun ListenTogether.State.toPartyUi() = PartyUi(
-    inParty = inParty,
-    controlsLocked = controlsLocked,
-    members = members,
-    you = you,
-    code = code,
-)
-
 /**
  * The volume bar's level: the receiver's while the music is on one, the DAC's
- * own while direct USB output drives it, the music stream's otherwise. The two are different numbers on different devices, and
- * the bar must never show one while moving the other.
+ * own while direct USB output drives it, the music stream's otherwise. These
+ * are different numbers on different devices, and the bar must never show one
+ * while moving the other.
  */
 private class CastAwareVolume(
     private val system: SystemVolume,
@@ -295,12 +262,10 @@ private class CastAwareVolume(
         system.level,
         CastController.volume,
         CastController.state.map { it.casting },
-        WearBridge.watchOutput,
         DacVolume.level,
-    ) { phone, receiver, casting, watch, dac ->
+    ) { phone, receiver, casting, dac ->
         when {
             casting -> receiver
-            watch.active -> watch.volume
             // Direct USB: the music stream no longer reaches the DAC, so its
             // own hardware volume is the only one that means anything.
             dac != null -> dac
@@ -312,7 +277,6 @@ private class CastAwareVolume(
     override fun set(level: Float) {
         when {
             CastController.state.value.casting -> CastController.setVolume(level)
-            WearBridge.watchOutput.value.active -> WearBridge.setWatchVolume(level)
             DacVolume.level.value != null -> DacVolume.set(level)
             else -> system.set(level)
         }

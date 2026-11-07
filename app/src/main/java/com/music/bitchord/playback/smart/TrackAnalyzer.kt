@@ -33,7 +33,6 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.media3.common.util.UnstableApi
 import com.music.bitchord.data.YtMusicRepository
-import com.music.bitchord.data.listentogether.ListenTogether
 import com.music.bitchord.data.model.SearchFilter
 import com.music.bitchord.data.model.SearchResult
 import com.music.bitchord.data.settings.AppSettings
@@ -105,19 +104,14 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
     /**
      * Whether analysis is switched off entirely right now.
      *
-     * A party never mixes — [com.music.bitchord.playback.CrossfadeController]
-     * refuses to plan a transition while one is running, because every member
-     * would start the next track at a moment their own copy of the audio
-     * decided on. Measuring for a transition that cannot happen is then pure
-     * cost, and not a small one: a whole-track decode, two ONNX passes, and for
-     * an uncached track a megabyte fetched over the same connection the party's
-     * own sync is sharing.
-     *
-     * Read fresh at every entry point and between the stages of a pass in
-     * flight, rather than latched when the party starts, so joining one stops
-     * the work already running instead of only the work not yet queued.
+     * Always false in this build: parties are gone, so nothing can switch
+     * analysis off mid-flight and no pass is ever abandoned between its
+     * stages. The property stays because every entry point and every stage
+     * boundary of a pass in flight reads it — and because the decode
+     * callbacks it is handed (see [AudioDecoder.decodeRegion]) need a
+     * cancellation predicate of exactly this shape.
      */
-    private val stopped: Boolean get() = ListenTogether.state.value.inParty
+    private val stopped: Boolean get() = false
 
     /** The last thermal status the system reported; see [overheated]. */
     @Volatile private var thermalStatus = 0
@@ -312,8 +306,8 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
     fun request(trackId: String, uri: Uri, durationSeconds: Double) {
         if (trackId.isBlank()) return
         // Before anything else this would spend: [analysisUriFor] alone can put
-        // a catalogue match on the network for a track the party will never
-        // mix. See [stopped].
+        // a catalogue match on the network for a track that will never be
+        // mixed. See [stopped].
         if (stopped) return
         if (trackId in running) return
         // A track measured in an earlier session costs nothing to restore, so
@@ -433,10 +427,10 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
                 // result is exempt: superseding one is the whole point of it.
                 val landed = results[trackId]
                 if (landed != null && landed.isUsable && trackId !in provisional) return@execute
-                // The queue this task sat in is single-threaded, so a party
-                // started while the track ahead of it was being measured. Every
-                // task behind that one turns into this return, which drains the
-                // backlog without needing to reach into the executor's queue.
+                // Analysis switched off while this task sat in the
+                // single-threaded queue. Every task behind that one turns into
+                // this return, which drains the backlog without needing to
+                // reach into the executor's queue.
                 if (stopped) return@execute
                 if (usableComplete) {
                     val outcome = analyze(trackId, analysisUri, durationSeconds)
@@ -883,8 +877,8 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
         if (playbackUri.getQueryParameter("v") != null || playbackUri.authority != "source") return playbackUri
         // Never for a row picked from the Addons search: that would put a
         // YouTube search and its Opus on the network under a track whose whole
-        // point is not being YouTube. Left unmeasured, as a party leaves every
-        // track — see [SourceResolver.MIX_PARAM].
+        // point is not being YouTube. Left unmeasured — see
+        // [SourceResolver.MIX_PARAM].
         if (SourceResolver.isPickedAddonRow(playbackUri)) return null
         sourceAnalysisUris[trackId]?.let { return it }
         if (trackId in sourceResolutionAttempted) return null
@@ -1075,10 +1069,10 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
         // died on it. Returning is what releases them — a `val` cannot be nulled, and a narrower
         // scope alone does not make ART treat one as dead.
         val structural = structure(trackId, uri, copy, effectiveDuration)
-        // A party started while Pass 1 was decoding. Dropped as "no result"
-        // rather than as a failure — the track was never measured, so nothing
-        // should be recorded against it and nothing should stop it being
-        // measured properly once the party ends.
+        // Analysis was switched off while Pass 1 was decoding. Dropped as "no
+        // result" rather than as a failure — the track was never measured, so
+        // nothing should be recorded against it and nothing should stop it
+        // being measured properly later.
         //
         // Read *before* the two lines below, not after, because an abort comes
         // back from [structure] as a decode that produced nothing, and that is
