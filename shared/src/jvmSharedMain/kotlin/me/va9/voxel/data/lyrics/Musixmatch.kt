@@ -31,9 +31,6 @@ object Musixmatch {
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
             "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 
-    // Used only if the public page serving the rotating key is briefly unavailable.
-    private const val FALLBACK_SIGNING_SECRET = "f09016176ba43a1cfd1031fbd6b3d26c"
-
     private val tokenMutex = Mutex()
     private val cachedSecret = AtomicReference<String?>(null)
     private val cachedToken = AtomicReference<String?>(null)
@@ -212,14 +209,14 @@ object Musixmatch {
 
     /** Signs and issues [buildUrl]; an auth failure refreshes both moving credentials once. */
     private suspend fun signedGet(buildUrl: (token: String) -> okhttp3.HttpUrl): String? {
-        val secret = getSecret()
+        val secret = getSecret() ?: return null
         val token = getToken(secret) ?: return null
         val first = apiGet(sign(buildUrl(token).toString(), secret))
         if (first != null && !looksUnauthorized(first)) return first
 
         cachedToken.set(null)
         cachedSecret.set(null)
-        val freshSecret = getSecret()
+        val freshSecret = getSecret() ?: return null
         val freshToken = getToken(freshSecret) ?: return null
         return apiGet(sign(buildUrl(freshToken).toString(), freshSecret))
     }
@@ -245,8 +242,13 @@ object Musixmatch {
         }.getOrNull()?.message?.body?.userToken
     }
 
-    /** Reads the rotating signing key from the JavaScript linked by the current web client. */
-    private fun getSecret(): String = cachedSecret.get() ?: runCatching {
+    /**
+     * Reads the rotating signing key from the JavaScript linked by the current
+     * web client. Null when it cannot be read: without a key the provider
+     * stands down and the lyric fan-out moves to the next source rather than
+     * signing with a stale credential.
+     */
+    private fun getSecret(): String? = cachedSecret.get() ?: runCatching {
         val page = browserGet(SEARCH_PAGE, "text/html,application/xhtml+xml")
             ?: error("search page unavailable")
         val script = APP_SCRIPT.find(page)?.groupValues?.get(1)
@@ -259,7 +261,7 @@ object Musixmatch {
         String(Base64.getDecoder().decode(encoded.reversed()), Charsets.UTF_8)
             .takeIf { it.isNotBlank() }
             ?: error("empty signing key")
-    }.getOrElse { FALLBACK_SIGNING_SECRET }.also(cachedSecret::set)
+    }.getOrNull()?.also(cachedSecret::set)
 
     /** Signs `<url><UTC yyyyMMdd>` with HMAC-SHA256, matching the current web client. */
     private fun sign(url: String, secret: String): String {

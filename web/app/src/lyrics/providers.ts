@@ -556,12 +556,12 @@ export async function lrclib(q: LyricsQuery): Promise<Parsed | null> {
 
 const MXM = 'https://apic.musixmatch.com/ws/1.1';
 const MXM_APP = 'mobile-app-v1.0';
-const MXM_FALLBACK_SECRET = 'f09016176ba43a1cfd1031fbd6b3d26c';
 const mxmGuid = crypto.randomUUID();
 let mxmSecret: string | null = null;
 let mxmToken: string | null = null;
 
-async function musixmatchSecret(): Promise<string> {
+/** The rotating signing key, read from Musixmatch's own client — or null, in which case this provider stands down. */
+async function musixmatchSecret(): Promise<string | null> {
   if (mxmSecret) return mxmSecret;
   const ext = { route: 'extension' as const };
   try {
@@ -570,9 +570,11 @@ async function musixmatchSecret(): Promise<string> {
     const source = script ? await lyricsGet(new URL(script, 'https://www.musixmatch.com/search').toString(), ext) : null;
     const encoded = source?.match(/from\(\s*["']([^"']+)["']\s*\.split/)?.[1];
     const decoded = encoded ? atob([...encoded].reverse().join('')) : '';
-    mxmSecret = decoded.trim() || MXM_FALLBACK_SECRET;
+    const secret = decoded.trim();
+    if (!secret) return null;
+    mxmSecret = secret;
   } catch {
-    mxmSecret = MXM_FALLBACK_SECRET;
+    return null;
   }
   return mxmSecret;
 }
@@ -591,6 +593,7 @@ async function mxmSign(url: string, secret: string): Promise<string> {
 async function mxmGet(build: (token: string) => string): Promise<Obj | null> {
   for (let attempt = 0; attempt < 2; attempt++) {
     const secret = await musixmatchSecret();
+    if (!secret) return null;
     if (!mxmToken) {
       const body = json<{ message?: { body?: { user_token?: string } } }>(
         await lyricsGet(await mxmSign(urlWith(`${MXM}/token.get`, { app_id: MXM_APP, guid: mxmGuid, format: 'json' }), secret), { route: 'extension' }),

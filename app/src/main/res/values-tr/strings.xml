@@ -1270,4 +1270,8 @@
     <string name="bit_perfect_status_inexact">%1$s · tam değil: bu kaynak kayıpsız PCM değil</string>
     <string name="bit_perfect_status_waiting">Desteklenen bir çıkışta kayıpsız parça bekleniyor</string>
     <string name="bit_perfect_status_unavailable">Bu parça için kullanılamıyor (%1$s)</string>
+    <string name="automix_overview">Automix genel bakış</string>
+    <string name="diwali_title">Voxel size mutlu Diwali diler</string>
+    <string name="diwali_subtitle">Işık festivali evini sevinçle, günlerin müzikle dolsun.</string>
+    <string name="diwali_cta">Kutlayalım</string>
 </resources>
