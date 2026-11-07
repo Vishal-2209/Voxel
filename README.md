@@ -17,7 +17,7 @@
 
 <br/>
 
-[**Download**](#download) · [**Features**](#features) · [**Contributing**](#contributing) · [**Support**](#support) · [**Disclaimer**](#disclaimer)
+[**Download**](#download) · [**Features**](#features) · [**Contributing**](#contributing) · [**Disclaimer**](#disclaimer)
 
 <br/>
 
@@ -117,22 +117,6 @@ We welcome contributions to Voxel! Please review our [Contributing Guide](CONTRI
 
 <div align="center">
 
-<h1><a id="support"></a>Support</h1>
-
-Voxel is free and always will be — if it's earned a spot in your rotation, you can chip in here:
-
-<a href="https://ko-fi.com/kushagrasinghx" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/donate/kofi-singular-alt/cozy.svg" alt="Support me on Ko-fi" height="55"/></a>
-<a href="https://paypal.me/kuxhagrasingh" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/donate/paypal-plural/cozy.svg" alt="Support us on PayPal" height="55"/></a>
-
-<br/>
-<img src="upi_support.jpg" alt="UPI Support" width="250" />
-
-</div>
-
----
-
-<div align="center">
-
 <h1><a id="disclaimer"></a>Disclaimer & Legal Notice</h1>
 
 Voxel is an independent, community-driven third-party audio player and client. It is **not** associated with Google LLC, YouTube Music, Deezer, Telegram, or any of their parent companies.
@@ -151,5 +135,7 @@ Voxel is an independent, community-driven third-party audio player and client. I
 <h1><a id="license"></a>License</h1>
 
 This project is licensed under the **GNU General Public License v3.0 (GPLv3)**. See the [LICENSE](LICENSE) file for details.
+
+Voxel is a fork of [BitChord](https://github.com/kushagrasinghx/BitChord) by kushagrasinghx, used under the GPLv3. The Inter typeface is © The Inter Project Authors, licensed under the SIL Open Font License 1.1 (see [LICENSES/Inter-OFL.txt](LICENSES/Inter-OFL.txt)).
 
 </div>
